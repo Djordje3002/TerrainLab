@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="370" viewBox="0 0 1080 370" role="img" aria-label="TerrainLab benchmark">
+<rect width="1080" height="370" rx="24" fill="#111923"/>
+<g font-family="Arial, sans-serif" fill="#f3f6fc">
+<text x="48" y="62" font-size="19" letter-spacing="4" fill="#caff83">GEOSPATIAL ML</text>
+<text x="45" y="136" font-size="54" font-weight="bold" letter-spacing="-2">TerrainLab</text>
+<text x="48" y="195" font-size="21" fill="#c6ced9">Mean absolute error in metres</text>
+<path d="M48 278H1032" stroke="#334153"/>
+<text x="48" y="329" fill="#bfc9d8" font-size="21">20 held-out tiles   /   Irregular gaps   /   Lower is better</text><text x="450" y="76" font-size="21">Mean fill</text>
+<rect x="633" y="58" width="295" height="18" rx="8" fill="#293748"/>
+<rect x="633" y="58" width="295.0" height="18" rx="8" fill="#6c819c"/>
+<text x="1032" y="76" text-anchor="end" font-size="22">35.73</text><text x="450" y="143" font-size="21">Harmonic</text>
+<rect x="633" y="125" width="295" height="18" rx="8" fill="#293748"/>
+<rect x="633" y="125" width="155.7976490344249" height="18" rx="8" fill="#6c819c"/>
+<text x="1032" y="143" text-anchor="end" font-size="22">18.87</text><text x="450" y="210" font-size="21">Residual CNN</text>
+<rect x="633" y="192" width="295" height="18" rx="8" fill="#293748"/>
+<rect x="633" y="192" width="135.9823677581864" height="18" rx="8" fill="#caff83"/>
+<text x="1032" y="210" text-anchor="end" font-size="22">16.47</text></g></svg>

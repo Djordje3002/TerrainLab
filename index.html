@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TerrainLab · Spatial reconstruction</title><style>
+:root{--bg:#101713;--fg:#eff6ec;--paper:#18221b;--line:#34483a;--muted:#a7bbaa;--accent:#caff83;}
+*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:0 4vw 60px;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif;min-height:100vh}header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{padding:24px 0;border-bottom:1px solid var(--line)}header b{letter-spacing:-.8px;font-size:21px}header b:before{content:"";display:inline-block;width:19px;height:19px;background:repeating-linear-gradient(120deg,var(--accent) 0 3px,transparent 3px 5px);border-radius:50%;vertical-align:-2px;margin-right:10px}small,label,.tag{font:11px/1.6 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}h1{font-weight:520;font-size:clamp(38px,5vw,68px);margin:36px 0 12px;letter-spacing:-.058em;line-height:1.08}p{color:var(--muted);margin:0 0 24px}article,aside{background:var(--paper);padding:24px;border:1px solid var(--line);border-radius:22px;min-width:0}main{display:grid;grid-template-columns:1.8fr 1fr;gap:16px;margin:18px 0}button,select,input,textarea{font:inherit;font-size:14px;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:11px 15px;max-width:100%}button,select{cursor:pointer}button:disabled{opacity:.35;cursor:default}button:hover:enabled,select:hover{border-color:var(--accent)}.active,button.primary{background:var(--accent);color:var(--bg);font-weight:600}h2{letter-spacing:-.04em;font-weight:520;margin:10px 0 18px;font-size:26px;line-height:1.25}strong{font-weight:550;font-variant-numeric:tabular-nums}.metric{font-size:34px;letter-spacing:-1px}.rule{padding:14px 0;border-top:1px solid var(--line)}.accent{color:var(--accent)}input[type=range]{width:100%;padding:0;accent-color:var(--accent)}svg,canvas{width:100%;display:block}footer{color:var(--muted);font-size:13px;padding:12px 0}button{transition:background .2s,border-color .2s} @media(max-width:760px){main{grid-template-columns:1fr}article,aside{padding:17px}.row{gap:8px}}
+
+canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}.bar{height:6px;background:var(--accent);margin:8px 0 18px;border-radius:8px}
+</style></head>
+<body><header><b>TerrainLab</b><small>Spatial reconstruction</small></header>
+<h1>Recover the missing ridge.</h1>
+<p>Drag to rotate a held-out elevation tile. Compare the reconstructed surface with the measured terrain.</p>
+<div class="row"><select id="kind" aria-label="Mask geometry"><option value="holes">Irregular hole</option><option value="strips">Wide strip · stress test</option></select><select id="tile" aria-label="Tile"></select><div id="modes" class="row"></div></div>
+<main><article><div class="row"><small>32 × 32 cells</small><small class="accent" id="caption"></small></div>
+<canvas id="map" width="1040" height="800" aria-label="Interactive elevation mesh"></canvas>
+<div class="row"><small id="low"></small><small>Metres · elevation</small><small id="high"></small></div></article>
+<aside><small>Selected tile / gap only</small><h2 id="stat"></h2><div id="chart"></div>
+<div class="rule"><small>All test tiles · mean absolute error</small><h2 class="accent" id="agg"></h2>
+<p id="baseline"></p></div><div class="rule"><small>Empirical interval coverage</small><h2 id="coverage"></h2>Calibration uses a separate set of 20 tiles.</div></aside></main>
+<footer>Jacksboro fault DEM · Rendered values rounded to metres. Aggregate scores use full precision. Error mode highlights larger deviations in orange.</footer>
+<script src="experiment.js"></script><script>
+const $=id=>document.getElementById(id), canvas=$('map'), ctx=canvas.getContext('2d');
+let mode='network', angle=-.6, active;
+const names={missing:'Input',harmonic:'Harmonic',network:'Network',truth:'Truth',error:'Error'};
+for(let i=0;i<20;i++)$('tile').add(new Option('Tile '+String(i+1).padStart(2,'0'),i));
+for(const [k,label] of Object.entries(names)){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>{mode=k;render()};$('modes').append(b)
+}
+function render(){
+ active=experiment.cases.find(x=>x.kind===$('kind').value && x.tile===Number($('tile').value));
+ const {truth,mask,network,harmonic,kind}=active, stats=experiment.metrics[kind];
+ const mae=a=>a.reduce((s,v,i)=>s+mask[i]*Math.abs(v-truth[i]),0)/mask.reduce((s,x)=>s+x);
+ const a=mae(network),b=mae(harmonic);
+ $('stat').textContent=a.toFixed(1)+' m network MAE';
+ $('chart').innerHTML=[['Network',a],['Harmonic',b]].map(([n,x])=>n+' · '+x.toFixed(1)+' m<div class="bar" style="width:'+100*x/Math.max(a,b,1)+'%"></div>').join('');
+ $('agg').textContent=stats.network.mae.toFixed(2)+' m';
+ $('baseline').textContent='Harmonic interpolation averaged '+stats.harmonic.mae.toFixed(2)+' m.';
+ $('coverage').textContent=(100*stats.coverage).toFixed(1)+'% within ±'+experiment.metrics.radius_m.toFixed(1)+' m';
+ $('low').textContent=Math.min(...truth);$('high').textContent=Math.max(...truth);$('caption').textContent=names[mode];
+ for(const button of $('modes').children)button.classList.toggle('active',button.textContent===names[mode]);
+ paint()
+}
+function paint(){
+ const {truth,mask,network}=active, z=active[mode]||network;
+ const floor=Math.min(...truth),span=Math.max(...truth)-floor||1, cs=Math.cos(angle),sn=Math.sin(angle);
+ const pts=z.map((h,i)=>{let x=i%32-15.5,y=Math.floor(i/32)-15.5,d=x*sn+y*cs;
+ return [520+(x*cs-y*sn)*21,420+d*12-((h-floor)/span-.5)*285,d]});
+ ctx.clearRect(0,0,1040,800);
+ const faces=pts.map((p,i)=>i).filter(i=>i%32<31&&i<992).sort((a,b)=>pts[a][2]-pts[b][2]);
+ for(const i of faces){
+ const corners=[i,i+1,i+33,i+32];if(mode==='missing'&&corners.some(k=>mask[k]))continue;
+ let e=(z[i]-floor)/span, shade=Math.min(85,Math.max(16,29+43*e+40*(z[i+1]-z[i])/span));
+ ctx.fillStyle=mode==='error'&&mask[i]?'hsl('+Math.max(7,55-Math.abs(network[i]-truth[i]))+',92%,60%)':'hsl('+(164-87*e)+',47%,'+shade+'%)';
+ ctx.strokeStyle='#10171377';ctx.lineWidth=1.5;ctx.beginPath();for(const k of corners)ctx.lineTo(pts[k][0],pts[k][1]);ctx.closePath();ctx.fill();ctx.stroke()
+ }}
+let prev=null;canvas.onpointerdown=e=>{prev=e.clientX;canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{if(prev!==null){angle+=(e.clientX-prev)*.012;prev=e.clientX;paint()}};
+canvas.onlostpointercapture=()=>prev=null;
+$('kind').onchange=$('tile').onchange=render;render()
+</script>
+</body></html>
