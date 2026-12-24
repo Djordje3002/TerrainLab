@@ -6,16 +6,30 @@ import torch
 from terrain import Repair, prepare, SIZE
 
 
-@torch.no_grad()
-def predict(array, checkpoint=Path(__file__).with_name('repair.pt')):
-    if array.shape != (SIZE, SIZE) or np.isinf(array).any():
-        raise ValueError('Expected one 32 by 32 tile with NaN gaps and no infinities')
-    tile = torch.tensor(array, dtype=torch.float32)[None, None]
-    x, base, _ = prepare(tile, tile.isnan())
+DEFAULT_CHECKPOINT = Path(__file__).with_name("repair.pt")
+
+
+def load_model(checkpoint=DEFAULT_CHECKPOINT):
     net = Repair()
-    net.load_state_dict(torch.load(checkpoint, weights_only=True, map_location='cpu'))
-    net.eval()
-    return net(x, base)[0, 0].numpy()
+    weights = torch.load(checkpoint, weights_only=True, map_location="cpu")
+    net.load_state_dict(weights)
+    return net.eval()
+
+
+@torch.inference_mode()
+def predict(array, checkpoint=DEFAULT_CHECKPOINT):
+    array = np.asarray(array)
+    if array.shape != (SIZE, SIZE) or array.dtype.kind not in "iuf":
+        raise ValueError("Expected a 32 by 32 tile of real elevations")
+    with np.errstate(over="ignore"):
+        tile = torch.from_numpy(array.astype(np.float32))[None, None]
+    if tile.isinf().any():
+        raise ValueError("Elevations must fit in finite float32 values or be NaN")
+    x, base, _ = prepare(tile, tile.isnan())
+    result = load_model(checkpoint)(x, base)[0, 0]
+    if not result.isfinite().all():
+        raise ValueError("Prediction overflowed. Check the elevation scale.")
+    return result.numpy()
 
 
 if __name__ == '__main__':

@@ -44,3 +44,15 @@ class TerrainTests(unittest.TestCase):
 
     def test_reproducible_masks(self):
         self.assertTrue(torch.equal(self.m, corrupt(self.y, 8)))
+
+    def test_slope_loss_includes_both_sides_of_gap(self):
+        from terrain import SCALE
+        # A single interior missing cell touches two edges along each axis.
+        y = torch.zeros(1, 1, 3, 3)
+        pred = y.clone()
+        pred[..., 1, 1] = SCALE
+        # An error on the left neighbor affects just one of those two edges.
+        pred[..., 1, 0] = SCALE
+        mask = torch.zeros_like(y, dtype=torch.bool)
+        mask[..., 1, 1] = True
+        self.assertAlmostEqual(objective(pred, y, mask).item(), 1 + .2 * (1 + .5))

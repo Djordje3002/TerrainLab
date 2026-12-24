@@ -1,8 +1,25 @@
 # TerrainLab
 
+[![Model checks](https://github.com/Djordje3002/TerrainLab/actions/workflows/tests.yml/badge.svg)](https://github.com/Djordje3002/TerrainLab/actions/workflows/tests.yml)
+
+[Spatial evaluation](evaluation.md) · [Results by region](results/README.md) · [Per-tile data](results/tiles.csv)
+
 Reconstruct missing elevation cells with a small residual convolutional network. The model starts from a harmonic interpolation, learns a correction only inside the gap and preserves every observed cell. The experiment includes spatial holdouts, a wider-gap stress test and a separate calibration region.
 
 ![Error in metres on irregular holes](benchmark.svg)
+
+## Does the improvement hold across the map?
+
+Six fresh models each predict a different held-out region. The comparison covers **120 distinct tiles and 1,200 simulated gaps**, with five masks per tile for each shape. The error below is mean absolute error (MAE) in metres, weighted equally across tiles.
+
+| Missing region | Harmonic | Network | Tiles with lower network error |
+|---|---:|---:|---:|
+| Irregular holes | 26.14 m | **21.26 m** | 96 of 120 |
+| Wide strips | 34.52 m | **28.20 m** | 109 of 120 |
+
+**Where it fails.** On irregular holes in columns 10–11, the network won on only 5 of 20 tiles. Interpolation averaged 18.06 m error against 18.87 m for the model. This band also appears in the original benchmark below. The two experiments change both training geography and mask sampling, so the cause of the reversal remains open.
+
+[Inspect all six folds](results/README.md) or [reproduce the experiment](evaluation.md). These are repeated measurements on one survey. The original viewer and checkpoint below use a single split.
 
 ## Explore the result
 
@@ -40,7 +57,7 @@ The [Matplotlib sample data](https://github.com/matplotlib/matplotlib/tree/v3.9.
 - Feed the centered interpolant and binary mask into a 16-channel CNN. Five residual layers use dilation 1, 2, 4, 2, 1. Optimize masked L1 error plus a 0.2-weighted gradient loss with AdamW, gradient clipping and cosine learning-rate decay.
 - Select the lowest validation MAE. Estimate a global error radius from the 90th percentile of absolute calibration residuals, then evaluate the frozen model on both gap geometries.
 
-## Results
+## Original checkpoint results
 
 | Missing region | Mean fill MAE | Harmonic MAE | Network MAE | Network RMSE | Within ±46.78 m |
 |---|---:|---:|---:|---:|---:|

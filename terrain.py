@@ -1,8 +1,5 @@
 """Spatially held-out DEM reconstruction. All tensors are NCHW."""
-import os
-import tempfile
 from pathlib import Path
-os.environ.setdefault('MPLCONFIGDIR', tempfile.mkdtemp(prefix='terrain-mpl-'))
 import numpy as np
 import torch
 from torch import nn
@@ -75,8 +72,12 @@ class Repair(nn.Module):
 def objective(pred, y, hole):
     diff = (pred-y)/SCALE
     pixel = diff.abs()[hole].mean()
-    slope = sum(diff.diff(dim=d).abs()[hole.float().diff(dim=d).abs().bool() |
-                hole.narrow(d, 1, SIZE-1)].mean() for d in (2, 3))
+    # Include a slope whenever at least one endpoint is missing.
+    slope = 0
+    for axis in (2, 3):
+        length = hole.size(axis) - 1
+        affected = hole.narrow(axis, 0, length) | hole.narrow(axis, 1, length)
+        slope = slope + diff.diff(dim=axis).abs()[affected].mean()
     return pixel + .2*slope
 
 
