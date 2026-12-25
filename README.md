@@ -1,12 +1,18 @@
-# TerrainLab
+# TerrainLab · Reconstructing missing elevation data
+
+[**Explore the 3D terrain](https://djordje3002.github.io/TerrainLab/) · [Spatial evaluation](evaluation.md) · [Per-tile data](results/tiles.csv) · [Reproduce on CPU](#reproduce-on-cpu)
+
+Can a small convolutional network recover a missing ridge better than interpolation? TerrainLab starts with a harmonic fill and learns a correction inside the gap. Observed elevation cells stay unchanged.
+
+Across six spatial holdouts, the network reduced mean absolute error on irregular gaps from **26.14 m to 21.26 m**. It improved 96 of 120 tiles, but in one region it improved only 5 of 20 tiles.
+
+[![Tile 01 with an irregular gap, the network reconstruction and errors highlighted inside the gap](terrain.jpg)](https://djordje3002.github.io/TerrainLab/)
+
+**Try the viewer.** Keep the same tile selected and switch from **Input** to **Harmonic**, **Network** and **Truth**. Rotate the mesh to compare the ridge. **Error** highlights where the prediction missed the measured surface.
+
+The live viewer uses the original checkpoint and its 20 test tiles. The six-fold study below trains separate models. Its [regional results](results/README.md) and [per-tile data](results/tiles.csv) are available independently of the viewer.
 
 [![Model checks](https://github.com/Djordje3002/TerrainLab/actions/workflows/tests.yml/badge.svg)](https://github.com/Djordje3002/TerrainLab/actions/workflows/tests.yml)
-
-[Spatial evaluation](evaluation.md) · [Results by region](results/README.md) · [Per-tile data](results/tiles.csv)
-
-Reconstruct missing elevation cells with a small residual convolutional network. The model starts from a harmonic interpolation, learns a correction only inside the gap and preserves every observed cell. The experiment includes spatial holdouts, a wider-gap stress test and a separate calibration region.
-
-![Error in metres on irregular holes](benchmark.svg)
 
 ## Does the improvement hold across the map?
 
@@ -21,7 +27,7 @@ Six fresh models each predict a different held-out region. The comparison covers
 
 [Inspect all six folds](results/README.md) or [reproduce the experiment](evaluation.md). These are repeated measurements on one survey. The original viewer and checkpoint below use a single split.
 
-## Explore the result
+## Run the viewer locally
 
 Open **index.html** with **experiment.js** beside it. Drag the mesh to rotate it. Switch between the masked input, harmonic fill, network output, measured terrain and error map. The viewer contains all 40 test cases and rounds heights to metres. The aggregate metrics use full precision.
 
@@ -58,6 +64,8 @@ The [Matplotlib sample data](https://github.com/matplotlib/matplotlib/tree/v3.9.
 - Select the lowest validation MAE. Estimate a global error radius from the 90th percentile of absolute calibration residuals, then evaluate the frozen model on both gap geometries.
 
 ## Original checkpoint results
+
+![Original split with mean, harmonic and network errors for irregular gaps](benchmark.svg)
 
 | Missing region | Mean fill MAE | Harmonic MAE | Network MAE | Network RMSE | Within ±46.78 m |
 |---|---:|---:|---:|---:|---:|
