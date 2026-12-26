@@ -1,12 +1,18 @@
-# TerrainLab · Reconstructing missing elevation data
+<h1 align="center">TerrainLab</h1>
 
-[**Explore the 3D terrain](https://djordje3002.github.io/TerrainLab/) · [Spatial evaluation](evaluation.md) · [Per-tile data](results/tiles.csv) · [Reproduce on CPU](#reproduce-on-cpu)
+<p align="center">Can a small convolutional network recover a missing ridge more accurately than interpolation? Rotate the terrain to compare both predictions with measured elevation.</p>
 
-Can a small convolutional network recover a missing ridge better than interpolation? TerrainLab starts with a harmonic fill and learns a correction inside the gap. Observed elevation cells stay unchanged.
-
-Across six spatial holdouts, the network reduced mean absolute error on irregular gaps from **26.14 m to 21.26 m**. It improved 96 of 120 tiles, but in one region it improved only 5 of 20 tiles.
+<p align="center"><a href="https://djordje3002.github.io/TerrainLab/"><strong>Explore the terrain ↗</strong></a> &nbsp; · &nbsp; PyTorch · Spatial validation · 3D viewer</p>
 
 [![Tile 01 with an irregular gap, the network reconstruction and errors highlighted inside the gap](terrain.jpg)](https://djordje3002.github.io/TerrainLab/)
+
+[Spatial evaluation](evaluation.md) · [Per-tile data](results/tiles.csv) · [Reproduce on CPU](#reproduce-on-cpu)
+
+## Recovering only the missing cells
+
+TerrainLab begins with a harmonic fill and learns a correction inside each gap. Measured cells stay unchanged. Across six spatial holdouts, mean absolute error on irregular gaps fell from **26.14 m to 21.26 m**.
+
+The network improved 96 of 120 tiles overall, but only 5 of 20 in one region. The regional breakdown below shows where the average hides a weakness.
 
 **Try the viewer.** Keep the same tile selected and switch from **Input** to **Harmonic**, **Network** and **Truth**. Rotate the mesh to compare the ridge. **Error** highlights where the prediction missed the measured surface.
 
@@ -75,3 +81,5 @@ The [Matplotlib sample data](https://github.com/matplotlib/matplotlib/tree/v3.9.
 The network reduced pooled missing-cell MAE by 12.7% on irregular holes. Resampling **tiles** instead of individual pixels gives an equal-tile mean difference of −2.21 m with a 95% bootstrap interval of [−4.98, +0.38] m. That interval includes zero. On wide strips the corresponding interval is [−3.81, −1.03] m. [Full metrics](metrics.json) include the validation curve and tail errors.
 
 This is one small geographic region. Neighboring tiles are correlated, the test geometries share terrain, and the calibration radius is empirical. It provides no formal coverage guarantee. Testing on an independent elevation survey would be the next step before applying the method elsewhere.
+
+[Explore the terrain ↗](https://djordje3002.github.io/TerrainLab/) · [Project index](https://github.com/Djordje3002#project-index)
